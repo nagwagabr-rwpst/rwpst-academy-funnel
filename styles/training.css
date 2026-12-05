@@ -1,0 +1,323 @@
+/* Free-training pages only. Sales pages do not load this file. */
+
+.training-page .hero {
+  padding-bottom: 20px;
+}
+
+.training-kicker {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.training-lead {
+  margin-top: 12px;
+  max-width: var(--measure);
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+.track-grid {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.track-card {
+  display: grid;
+  gap: 14px;
+  padding: 22px 20px;
+  background: rgba(16, 36, 61, 0.78);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.track-card h2 {
+  max-width: none;
+}
+
+.en-title {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: var(--text-sm);
+}
+
+.track-card .en-title {
+  margin-top: 0;
+}
+
+.part-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-chips li {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(7, 21, 37, 0.55);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.part-chips .is-upcoming {
+  color: var(--soft);
+  border-style: dashed;
+}
+
+.parts-overview {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 46rem;
+}
+
+.parts-overview li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(16, 36, 61, 0.55);
+}
+
+.parts-overview .is-upcoming {
+  border-style: dashed;
+  color: var(--soft);
+}
+
+.parts-overview .part-state {
+  display: block;
+  margin-top: 4px;
+  color: var(--gold);
+  font-size: var(--text-sm);
+}
+
+.parts-overview .is-upcoming .part-state {
+  color: var(--soft);
+}
+
+.parts-overview p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.outcomes {
+  margin: 14px 0 0;
+  padding-inline-start: 1.2rem;
+  color: var(--muted);
+}
+
+.outcomes li + li {
+  margin-top: 6px;
+}
+
+.gate-note,
+.access-note,
+.config-missing {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: var(--text-sm);
+  line-height: 1.75;
+}
+
+.gate-note {
+  border: 1px solid rgba(126, 176, 255, 0.35);
+  background: rgba(47, 111, 208, 0.12);
+  color: var(--muted);
+}
+
+.access-note {
+  border: 1px solid rgba(230, 201, 138, 0.4);
+  background: rgba(230, 201, 138, 0.08);
+  color: var(--gold);
+}
+
+.config-missing {
+  border: 1px solid rgba(240, 138, 42, 0.45);
+  background: rgba(240, 138, 42, 0.1);
+  color: #ffd7b0;
+}
+
+.preview-block,
+.full-block,
+.register-block {
+  margin-top: 24px;
+}
+
+.preview-block h2,
+.full-block h2,
+.register-block h2 {
+  max-width: none;
+}
+
+.part-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.part-nav button {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  background: rgba(16, 36, 61, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.part-nav button.is-active {
+  border-color: rgba(126, 176, 255, 0.7);
+  background: rgba(47, 111, 208, 0.28);
+}
+
+.part-nav button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.player-stack {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.player-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(16, 36, 61, 0.55);
+}
+
+.player-card h3 {
+  margin-bottom: 6px;
+}
+
+.player-meta {
+  color: var(--soft);
+  font-size: var(--text-sm);
+  margin-bottom: 10px;
+}
+
+.upcoming-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.upcoming-list li {
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--soft);
+  background: rgba(7, 21, 37, 0.4);
+}
+
+.course-cta {
+  margin-top: 28px;
+  padding: 18px 18px 16px;
+  border: 1px solid rgba(240, 138, 42, 0.35);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(240, 138, 42, 0.12), rgba(16, 36, 61, 0.35));
+}
+
+.course-cta h2 {
+  max-width: none;
+  font-size: var(--heading-md);
+}
+
+.course-cta p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.course-cta .hero-actions {
+  margin-top: 14px;
+}
+
+.form-frame-wrap {
+  margin-top: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 720px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #fff;
+}
+
+.form-frame-wrap iframe {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 720px;
+  height: 720px;
+  border: 0;
+  background: #fff;
+}
+
+.register-confirm {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.register-confirm .hero-actions {
+  margin-top: 0;
+}
+
+.register-confirm .btn {
+  width: 100%;
+  max-width: 28rem;
+}
+
+@media (max-width: 719px) {
+  .form-frame-wrap,
+  .form-frame-wrap iframe {
+    min-height: 820px;
+    height: 820px;
+  }
+}
+
+.training-footer-note {
+  margin-top: 10px;
+  color: var(--soft);
+  font-size: var(--text-xs);
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+@media (min-width: 720px) {
+  .track-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+}
+
+@media (min-width: 960px) {
+  .course-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .course-cta .hero-actions {
+    margin-top: 0;
+  }
+}
