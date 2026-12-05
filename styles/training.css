@@ -234,6 +234,15 @@
   background: linear-gradient(180deg, rgba(240, 138, 42, 0.12), rgba(16, 36, 61, 0.35));
 }
 
+.course-cta-closing {
+  margin-top: 22px;
+  margin-bottom: 8px;
+}
+
+.course-cta-closing p + p {
+  margin-top: 8px;
+}
+
 .course-cta h2 {
   max-width: none;
   font-size: var(--heading-md);

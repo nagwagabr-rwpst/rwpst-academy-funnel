@@ -315,6 +315,19 @@
         "</div>";
     });
     html += "</div>";
+    if (parts.length) {
+      html +=
+        "<aside class=\"course-cta course-cta-closing\" aria-label=\"الانتقال إلى الكورس المدفوع\">" +
+        "<div>" +
+        "<h2>التدريب المجاني هو البداية!</h2>" +
+        "<p>طبّقي ما تعلمتِه، وانتقلي إلى المستوى التالي مع الكورس الكامل <span class=\"en\" lang=\"en\" dir=\"ltr\">Prompt Engineering Like a Pro</span>.</p>" +
+        "<p>تعرّفي على المنهج الكامل والتطبيقات العملية وتفاصيل الاشتراك.</p>" +
+        "</div>" +
+        "<div class=\"hero-actions\">" +
+        "<a class=\"btn btn-primary\" href=\"https://nagwagabr-rwpst.github.io/rwpst-academy-funnel/sa/\">اكتشفي تفاصيل الكورس الكامل</a>" +
+        "</div>" +
+        "</aside>";
+    }
     if (upcoming.length) {
       html += "<ul class=\"upcoming-list\" aria-label=\"أجزاء قادمة\">";
       upcoming.forEach(function (part) {
