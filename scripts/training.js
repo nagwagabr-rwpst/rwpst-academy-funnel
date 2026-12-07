@@ -126,6 +126,31 @@
     return "https://www.youtube.com/embed/" + encodeURIComponent(videoId) + "?" + params.toString();
   }
 
+  function drivePreviewUrl(fileId) {
+    if (!fileId) {
+      return "";
+    }
+    return "https://drive.google.com/file/d/" + encodeURIComponent(fileId) + "/preview";
+  }
+
+  function partProvider(part) {
+    return part && part.provider === "drive" ? "drive" : "youtube";
+  }
+
+  function partHasMedia(part) {
+    return !!(part && part.embedId);
+  }
+
+  function partEmbedUrl(part, options) {
+    if (!partHasMedia(part)) {
+      return "";
+    }
+    if (partProvider(part) === "drive") {
+      return drivePreviewUrl(part.embedId);
+    }
+    return youtubeEmbedUrl(part.embedId, options || {});
+  }
+
   function orderedTracks() {
     var order = data.trackOrder || Object.keys(data.tracks || {});
     var tracks = data.tracks || {};
@@ -136,7 +161,7 @@
 
   function liveParts(track) {
     return (track.parts || []).filter(function (part) {
-      return part.status === "live" && part.embedId;
+      return part.status === "live" && partHasMedia(part);
     });
   }
 
@@ -147,7 +172,7 @@
   }
 
   function partStatusLabel(part) {
-    if (part.status === "live" && part.embedId) {
+    if (part.status === "live" && partHasMedia(part)) {
       return "متاح بعد التسجيل";
     }
     return "قريبًا";
@@ -156,7 +181,7 @@
   function renderPartChips(track) {
     var html = "<ul class=\"part-chips\" aria-label=\"أجزاء " + escapeHtml(track.titleAr) + "\">";
     (track.parts || []).forEach(function (part) {
-      var upcoming = !(part.status === "live" && part.embedId);
+      var upcoming = !(part.status === "live" && partHasMedia(part));
       html +=
         "<li" + (upcoming ? " class=\"is-upcoming\"" : "") + ">" +
         escapeHtml(part.titleAr) + " · " + escapeHtml(partStatusLabel(part)) +
@@ -172,7 +197,7 @@
     }
     var html = "<ul class=\"parts-overview\" aria-label=\"قائمة أجزاء المسار\">";
     (track.parts || []).forEach(function (part) {
-      var isLive = part.status === "live" && !!part.embedId;
+      var isLive = part.status === "live" && partHasMedia(part);
       html +=
         "<li class=\"" + (isLive ? "is-live" : "is-upcoming") + "\">" +
         "<strong>" + escapeHtml(part.titleAr) + "</strong>" +
@@ -184,6 +209,34 @@
       html += "</li>";
     });
     html += "</ul>";
+    mount.innerHTML = html;
+  }
+
+  function renderTrackContext(track, mount) {
+    if (!mount) {
+      return;
+    }
+    var rows = [
+      ["هدف المشروع", track.objective],
+      ["ماذا سترين؟", track.learnerSees],
+      ["المفاهيم المطبّقة", track.concepts],
+      ["أبعد من نسخ الخطوات", track.beyondCopying]
+    ].filter(function (row) {
+      return row[1];
+    });
+    if (!rows.length) {
+      mount.innerHTML = "";
+      return;
+    }
+    var html = "<div class=\"track-context\" aria-label=\"سياق المسار العملي\">";
+    rows.forEach(function (row) {
+      html +=
+        "<article class=\"track-context-card\">" +
+        "<h3>" + escapeHtml(row[0]) + "</h3>" +
+        "<p>" + escapeHtml(row[1]) + "</p>" +
+        "</article>";
+    });
+    html += "</div>";
     mount.innerHTML = html;
   }
 
@@ -214,18 +267,20 @@
       }).join("");
     }
 
+    renderTrackContext(track, qs("[data-track-context]"));
+
     var lockedNote = qs("[data-locked-note]");
     if (lockedNote) {
       lockedNote.textContent =
-        "بعد المعاينة ستحتاج إلى إكمال التسجيل لفتح الأجزاء المنشورة (" +
+        "بعد المعاينة ستحتاجين إلى إكمال التسجيل لفتح الأجزاء المنشورة (" +
         liveCount +
-        ") بالكامل. هذه بوابة تنظيمية وليست حماية أمنية لمحتوى YouTube.";
+        ") بالكامل. هذه بوابة تنظيمية وليست حماية أمنية لمحتوى YouTube، وليست تحققًا تقنيًا من إرسال النموذج.";
     }
 
     var fullIntro = qs("[data-full-intro]");
     if (fullIntro) {
       fullIntro.textContent =
-        "الأجزاء المنشورة تظهر أدناه بعد نجاح التسجيل فقط. الأجزاء غير المنشورة تبقى Coming Soon بلا مشغّل.";
+        "الأجزاء المنشورة تظهر أدناه بعد تأكيدك المحلي على هذا الجهاز. الأجزاء غير المنشورة تبقى Coming Soon بلا مشغّل.";
     }
 
     if (track.titleAr) {
@@ -241,6 +296,18 @@
     el.hidden = !!hidden;
   }
 
+  function renderSkillList(items) {
+    if (!items || !items.length) {
+      return "";
+    }
+    var html = "<ul class=\"track-skills\" aria-label=\"المهارات الظاهرة في المشروع\">";
+    items.forEach(function (item) {
+      html += "<li>" + escapeHtml(item) + "</li>";
+    });
+    html += "</ul>";
+    return html;
+  }
+
   function renderHubTracks(mount) {
     if (!mount) {
       return;
@@ -252,19 +319,66 @@
     }
     var html = "";
     tracks.forEach(function (track) {
+      var liveCount = liveParts(track).length;
+      var upcomingCount = upcomingParts(track).length;
       html +=
         "<article class=\"track-card\">" +
         "<p class=\"training-kicker\">" + escapeHtml(track.kickerAr || "") + "</p>" +
         "<h2>" + escapeHtml(track.titleAr || "") + "</h2>" +
         "<p class=\"en-title\" lang=\"en\" dir=\"ltr\">" + escapeHtml(track.titleEn || "") + "</p>" +
         "<p>" + escapeHtml(track.summary || "") + "</p>" +
+        (track.buildWhat
+          ? "<p class=\"track-build\"><strong>ماذا تبنين أو تستكشفين؟</strong> " + escapeHtml(track.buildWhat) + "</p>"
+          : "") +
+        renderSkillList(track.skillsShown) +
+        "<p class=\"track-status-line\">منشور: " + liveCount + " · قادم: " + upcomingCount + "</p>" +
         renderPartChips(track) +
         "<div class=\"hero-actions\">" +
-        "<a class=\"btn btn-primary\" href=\"" + escapeHtml(track.href || (track.id + "/")) + "\">ابدأ هذا المسار</a>" +
+        "<a class=\"btn btn-primary\" href=\"" + escapeHtml(track.href || (track.id + "/")) + "\">افتحي هذا المسار</a>" +
         "</div>" +
         "</article>";
     });
     mount.innerHTML = html;
+  }
+
+  function renderHubExtras() {
+    var channel = data.channelNote || {};
+    var channelMount = qs("[data-channel-note]");
+    if (channelMount && channel.titleAr) {
+      channelMount.innerHTML =
+        "<h2>" + escapeHtml(channel.titleAr) + "</h2>" +
+        "<p class=\"section-intro\">" + escapeHtml(channel.bodyAr || "") + "</p>";
+    }
+
+    var compareMount = qs("[data-free-vs-paid]");
+    if (compareMount) {
+      var identityAr = data.courseIdentityAr || "مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل";
+      var identityEn = data.courseIdentityEn || "AI Skills for Work, Creation & Income Opportunities";
+      var salesHref = data.salesPageHrefFromHub || "../";
+      compareMount.innerHTML =
+        "<h2>التدريب المجاني والكورس الكامل</h2>" +
+        "<p class=\"section-intro\">الهوية المعتمدة للكورس: <strong>" + escapeHtml(identityAr) +
+        "</strong> — <span class=\"en\" lang=\"en\" dir=\"ltr\">" + escapeHtml(identityEn) + "</span>.</p>" +
+        "<div class=\"compare-grid\">" +
+        "<article class=\"compare-card\">" +
+        "<h3>التدريب المجاني</h3>" +
+        "<p>عروض عملية ومشاريع حقيقية مختارة تُظهر كيف يُستخدم الذكاء الاصطناعي في الإبداع والعمل.</p>" +
+        "</article>" +
+        "<article class=\"compare-card is-clear\">" +
+        "<h3>الكورس المدفوع</h3>" +
+        "<p>تعلّم منظّم للمفاهيم والطرق والمهارات خلف الاستخدام الفعّال للذكاء الاصطناعي، مع تطبيقات عملية وأداة <span class=\"en\" lang=\"en\" dir=\"ltr\">RWPST AI Studio</span>. لا يشمل تعليم التسويق أو التسعير أو المبيعات.</p>" +
+        "</article>" +
+        "</div>" +
+        "<div class=\"course-cta\">" +
+        "<div>" +
+        "<h2>جاهزة للمستوى التالي؟</h2>" +
+        "<p>اكتشفي تفاصيل الكورس الكامل والحزمة مع التطبيق على صفحة البيع السعودية.</p>" +
+        "</div>" +
+        "<div class=\"hero-actions\">" +
+        "<a class=\"btn btn-primary\" href=\"" + escapeHtml(salesHref) + "\">صفحة الكورس المدفوع</a>" +
+        "</div>" +
+        "</div>";
+    }
   }
 
   function renderPreview(track, previewRoot) {
@@ -278,17 +392,26 @@
     }
     var first = parts[0];
     var seconds = Number(data.previewSeconds) || 180;
-    var src = youtubeEmbedUrl(first.embedId, { start: 0, end: seconds });
+    var isDrive = partProvider(first) === "drive";
+    var src = isDrive
+      ? partEmbedUrl(first)
+      : partEmbedUrl(first, { start: 0, end: seconds });
+    var meta = isDrive
+      ? ("معاينة من Google Drive — " + escapeHtml(first.titleEn || first.titleAr) +
+        (first.durationMin ? " · المدة الكاملة حوالي " + first.durationMin + " دقيقة" : ""))
+      : ("أول " + seconds + " ثانية تقريبًا من " + escapeHtml(first.titleEn || first.titleAr) +
+        (first.durationMin ? " · المدة الكاملة حوالي " + first.durationMin + " دقيقة" : ""));
+    var note = isDrive
+      ? "المعاينة عبر Google Drive وليست حماية أمنية. يمكن فتح الملف مباشرة من Drive إن توفرت صلاحية المشاركة."
+      : "المعاينة تنظيمية عبر معامل end في YouTube وليست حماية أمنية. يمكن تجاوزها بفتح الفيديو على YouTube مباشرة.";
     previewRoot.innerHTML =
       "<div class=\"player-card\">" +
       "<h3>" + escapeHtml(first.titleAr) + " — معاينة مجانية</h3>" +
-      "<p class=\"player-meta\">أول " + seconds + " ثانية تقريبًا من " + escapeHtml(first.titleEn || first.titleAr) +
-      (first.durationMin ? " · المدة الكاملة حوالي " + first.durationMin + " دقيقة" : "") +
-      "</p>" +
+      "<p class=\"player-meta\">" + meta + "</p>" +
       "<div class=\"video-frame\">" +
       "<iframe src=\"" + src + "\" title=\"معاينة " + escapeHtml(first.titleAr) + "\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\" allowfullscreen loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\"></iframe>" +
       "</div>" +
-      "<p class=\"training-footer-note\">المعاينة تنظيمية عبر معامل end في YouTube وليست حماية أمنية. يمكن تجاوزها بفتح الفيديو على YouTube مباشرة.</p>" +
+      "<p class=\"training-footer-note\">" + note + "</p>" +
       "</div>";
   }
 
@@ -301,7 +424,7 @@
     var upcoming = upcomingParts(track);
     var html = "<div class=\"player-stack\">";
     parts.forEach(function (part) {
-      var src = youtubeEmbedUrl(part.embedId, { start: 0 });
+      var src = partEmbedUrl(part, { start: 0 });
       html +=
         "<div class=\"player-card\" id=\"part-" + escapeHtml(part.id) + "\">" +
         "<h3>" + escapeHtml(part.titleAr) + " <span class=\"en\" lang=\"en\" dir=\"ltr\">(" + escapeHtml(part.titleEn) + ")</span></h3>" +
@@ -320,7 +443,8 @@
         "<aside class=\"course-cta course-cta-closing\" aria-label=\"الانتقال إلى الكورس المدفوع\">" +
         "<div>" +
         "<h2>التدريب المجاني هو البداية!</h2>" +
-        "<p>طبّقي ما تعلمتِه، وانتقلي إلى المستوى التالي مع الكورس الكامل <span class=\"en\" lang=\"en\" dir=\"ltr\">Prompt Engineering Like a Pro</span>.</p>" +
+        "<p>طبّقي ما تعلمتِه، وانتقلي إلى المستوى التالي مع الكورس الكامل: <strong>مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل</strong>.</p>" +
+        "<p class=\"en\" lang=\"en\" dir=\"ltr\">AI Skills for Work, Creation &amp; Income Opportunities</p>" +
         "<p>تعرّفي على المنهج الكامل والتطبيقات العملية وتفاصيل الاشتراك.</p>" +
         "</div>" +
         "<div class=\"hero-actions\">" +
@@ -433,6 +557,7 @@
 
   function initHub() {
     renderHubTracks(qs("[data-hub-tracks]"));
+    renderHubExtras();
   }
 
   function initTrackPage() {

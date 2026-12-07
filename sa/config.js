@@ -18,7 +18,7 @@
 */
 window.RWPST_FUNNEL = Object.freeze({
   market: "SA",
-  productName: "Prompting Like a Pro + RWPST AI Studio",
+  productName: "AI Skills for Work, Creation & Income Opportunities",
   regularPrice: 149,
   launchPrice: 99,
   currencyLabel: "ر.س",
@@ -26,9 +26,9 @@ window.RWPST_FUNNEL = Object.freeze({
   checkoutUrl: "",
   whatsappNumber: "201006786392",
   messages: {
-    enroll: "مرحبًا، أرغب في معرفة تفاصيل الاشتراك في Prompting Like a Pro بسعر الإطلاق 99 ريال سعودي. أرجو إرسال تفاصيل المحتوى وطريقة الدفع.",
-    library: "مرحبًا، أرغب في معرفة المزيد عن Context Library المرفقة مع حزمة Prompting Like a Pro + RWPST AI Studio بسعر الإطلاق 99 ريال سعودي.",
-    inquiry: "مرحبًا، لدي استفسار من صفحة السعودية بخصوص حزمة Prompting Like a Pro + RWPST AI Studio."
+    enroll: "مرحبًا، أرغب في معرفة تفاصيل الاشتراك في كورس مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل (AI Skills for Work, Creation & Income Opportunities) بسعر الإطلاق 99 ريال سعودي. أرجو إرسال تفاصيل المحتوى وطريقة الدفع.",
+    library: "مرحبًا، أرغب في معرفة المزيد عن Library المرفقة مع كورس مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل (AI Skills for Work, Creation & Income Opportunities) بسعر الإطلاق 99 ريال سعودي.",
+    inquiry: "مرحبًا، لدي استفسار من صفحة السعودية بخصوص كورس مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل (AI Skills for Work, Creation & Income Opportunities)."
   },
   metaPixelId: ""
 });

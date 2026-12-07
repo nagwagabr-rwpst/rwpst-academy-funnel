@@ -8,24 +8,40 @@ window.RWPST_TRAINING = Object.freeze({
   salesPageHrefFromTrack: "../../",
   salesPageHrefFromHub: "../",
   launchPriceLabel: "99 ر.س",
-  productName: "Prompting Like a Pro + RWPST AI Studio",
+  productName: "AI Skills for Work, Creation & Income Opportunities",
+  courseIdentityEn: "AI Skills for Work, Creation & Income Opportunities",
+  courseIdentityAr: "مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل",
   googleForm: Object.freeze({
     embedUrl: "https://docs.google.com/forms/d/e/1FAIpQLScVMP39sfuRq6W9BHhF544HW62Qe9CDywKqTx9NLNVJKAOYfw/viewform?embedded=true"
+  }),
+  channelNote: Object.freeze({
+    titleAr: "مكتبة التدريب العملي المجانية",
+    bodyAr: "قناة التدريب تضم مشاريع منشورة ومتنامية: إنشاء منتج رقمي، تصميم معماري بمساعدة الذكاء الاصطناعي، ومواد عملية حول إنشاء الصور والفيديو بالذكاء الاصطناعي. الأجزاء غير المنشورة تبقى Coming Soon بلا مشغّل."
   }),
   trackOrder: Object.freeze(["track-a", "track-b"]),
   tracks: Object.freeze({
     "track-a": Object.freeze({
       id: "track-a",
       href: "track-a/",
-      kickerAr: "المسار أ",
+      kickerAr: "المسار أ · AI Creator Skills",
       titleAr: "إنشاء منتج رقمي",
       titleEn: "Digital Product Creation",
-      summary: "مسار عملي لبناء منتج رقمي خطوة بخطوة، من الفكرة إلى التنفيذ عبر أربعة أجزاء.",
+      summary: "مشروع عملي لبناء منتج رقمي خطوة بخطوة — بما في ذلك Dashboard تفاعلية بـ ChatGPT وExcel. الجزءان 1 و2 منشوران الآن؛ الجزء 3 مُعدّ وينتظر اكتمال تشغيل Google Drive قبل التفعيل.",
+      buildWhat: "لوحة معلومات / منتج رقمي عملي يمكن متابعته عبر الأجزاء المنشورة.",
+      skillsShown: Object.freeze([
+        "تنظيم فكرة منتج رقمي وتحويلها إلى تنفيذ مرتّب.",
+        "استخدام الذكاء الاصطناعي في البناء والتحسين داخل المشروع.",
+        "فهم الفرق بين اتباع خطوات جاهزة وفهم منطق العمل."
+      ]),
+      objective: "متابعة مشروع حقيقي لإنشاء منتج رقمي، ورؤية كيف تُطبَّق مهارات الإبداع والإنتاج بمساعدة الذكاء الاصطناعي.",
+      learnerSees: "بناء المنتج على مراحل عبر الأجزاء المنشورة، مع التركيز على التطبيق العملي لا على الشرح النظري وحده.",
+      concepts: "تنظيم العمل، توجيه الذكاء الاصطناعي داخل مهمة إنتاجية، ومراجعة النتائج قبل الانتقال للخطوة التالية.",
+      beyondCopying: "الهدف أن تفهمي لماذا تُتَّخذ كل خطوة، وكيف تُعيدين تطبيق المنطق على مشروعك الخاص — لا أن تنسخي الواجهة حرفيًا.",
       primaryPath: false,
       outcomes: Object.freeze([
-        "فهم مسار إنشاء منتج رقمي بشكل مرتب.",
-        "متابعة تطبيق عملي عبر الأجزاء المنشورة.",
-        "الاستعداد لاستكمال الأجزاء القادمة عند نشرها."
+        "تتعرّفين على مسار إنشاء منتج رقمي بشكل مرتّب.",
+        "تشاهدين تطبيقًا عمليًا عبر الأجزاء المنشورة.",
+        "تستعدين لاستكمال الأجزاء القادمة عند نشرها."
       ]),
       parts: Object.freeze([
         Object.freeze({
@@ -34,7 +50,7 @@ window.RWPST_TRAINING = Object.freeze({
           titleAr: "الجزء الأول",
           titleEn: "Part 1",
           durationMin: 43,
-          description: "الجزء الأول من مسار إنشاء منتج رقمي.",
+          description: "بداية مشروع المنتج الرقمي: ترتيب الفكرة والبناء الأولي بمساعدة الذكاء الاصطناعي.",
           status: "live",
           embedId: "NXcd4OTXaAk"
         }),
@@ -44,7 +60,7 @@ window.RWPST_TRAINING = Object.freeze({
           titleAr: "الجزء الثاني",
           titleEn: "Part 2",
           durationMin: 51,
-          description: "الجزء الثاني من مسار إنشاء منتج رقمي.",
+          description: "استكمال البناء العملي للمنتج الرقمي وتحسين النتائج خطوة بخطوة.",
           status: "live",
           embedId: "o5AwU53KGgA"
         }),
@@ -54,9 +70,10 @@ window.RWPST_TRAINING = Object.freeze({
           titleAr: "الجزء الثالث",
           titleEn: "Part 3",
           durationMin: null,
-          description: "سيُعلن عن هذا الجزء عند النشر.",
+          description: "بناء منتج رقمي خطوة بخطوة باستخدام ChatGPT لإنشاء Dashboard تفاعلية باستخدام Excel — Part 3. بانتظار اكتمال معالجة Google Drive وصلاحية التشغيل قبل التفعيل.",
           status: "upcoming",
-          embedId: ""
+          provider: "drive",
+          embedId: "1N55euMK3V1lCCyISRe2vtFWNYm0INu0g"
         }),
         Object.freeze({
           id: "a-p4",
@@ -76,7 +93,17 @@ window.RWPST_TRAINING = Object.freeze({
       kickerAr: "المسار ب · الأساسي نحو الكورس",
       titleAr: "التصميم المعماري باستخدام RWPST AI Studio",
       titleEn: "Architectural Design using RWPST AI Studio",
-      summary: "رحلة عملية من متطلبات العميل إلى التصميم: تحليل الطلب، استخراج العناصر، هندسة البرومبت، توليد الصور، التقييم، التحسين، والتصميم الداخلي.",
+      summary: "رحلة عملية من متطلبات العميل لمنزل حديث إلى تصميم أوضح، مع تحليل الطلب واستخدام أدوات الذكاء الاصطناعي وRWPST AI Studio.",
+      buildWhat: "مسار تصميم معماري لمنزل حديث: من تحليل المتطلبات إلى توليد الصور والتقييم والتحسين والتصميم الداخلي.",
+      skillsShown: Object.freeze([
+        "تحليل متطلبات العميل واستخراج العناصر الأساسية.",
+        "هندسة البرومبت وتوليد الصور ثم تقييم النتائج والتكرار.",
+        "استخدام RWPST AI Studio لدعم سير عمل البرومبت العملي."
+      ]),
+      objective: "فهم كيف يتحوّل طلب عميل غير مرتّب إلى مسار تصميم أوضح بمساعدة الذكاء الاصطناعي وأدوات RWPST.",
+      learnerSees: "تحليل المتطلبات، استخراج العناصر، بناء البرومبت، توليد الصور، التقييم، التحسين، ثم الاقتراب من التصميم الداخلي.",
+      concepts: "السياق، القيود، التكرار التحسيني، وتقييم المخرج البصري قبل اعتماده.",
+      beyondCopying: "ركّزي على منطق التحليل والتقييم: كيف تقرأين الطلب، وكيف تحكّمين جودة الصورة، وكيف تحسين البرومبت — لا على حفظ أوامر جاهزة فقط.",
       primaryPath: true,
       outcomes: Object.freeze([
         "تحليل متطلبات العميل واستخراج العناصر الأساسية للتصميم.",

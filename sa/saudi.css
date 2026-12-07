@@ -1,5 +1,23 @@
 /* Saudi page only. The Egyptian page does not load this file. */
 
+.course-identity {
+  margin: 8px 0 0;
+  max-width: 34rem;
+  color: var(--gold);
+  font-family: "Cairo", "Tajawal", sans-serif;
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.studio-capabilities {
+  margin-top: 22px;
+}
+
+.sa-compare {
+  margin-top: 22px;
+}
+
 .brand-block {
   display: flex;
   flex-direction: column;

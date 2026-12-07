@@ -119,6 +119,62 @@
   margin-top: 6px;
 }
 
+.track-build,
+.track-status-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+.track-skills {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  color: var(--soft);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+
+.track-skills li + li {
+  margin-top: 4px;
+}
+
+.track-context {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  max-width: 48rem;
+}
+
+.track-context-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(16, 36, 61, 0.55);
+}
+
+.track-context-card h3 {
+  margin: 0 0 6px;
+  color: var(--gold);
+  font-size: var(--text-sm);
+}
+
+.track-context-card p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.compare-grid {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.compare-grid .compare-card {
+  margin: 0;
+}
+
 .gate-note,
 .access-note,
 .config-missing {
@@ -315,6 +371,14 @@
   .track-grid {
     grid-template-columns: 1fr 1fr;
     align-items: stretch;
+  }
+
+  .track-context {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .compare-grid {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
