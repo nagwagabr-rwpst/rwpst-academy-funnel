@@ -27,7 +27,7 @@ window.RWPST_TRAINING = Object.freeze({
       kickerAr: "المسار أ · AI Creator Skills",
       titleAr: "إنشاء منتج رقمي",
       titleEn: "Digital Product Creation",
-      summary: "مشروع عملي لبناء منتج رقمي خطوة بخطوة — بما في ذلك Dashboard تفاعلية بـ ChatGPT وExcel. الجزءان 1 و2 منشوران الآن؛ الجزء 3 مُعدّ وينتظر اكتمال تشغيل Google Drive قبل التفعيل.",
+      summary: "مشروع عملي لبناء منتج رقمي خطوة بخطوة — بما في ذلك Dashboard تفاعلية بـ ChatGPT وExcel. الأجزاء 1 و2 و3 منشورة الآن؛ الجزء الرابع قادم.",
       buildWhat: "لوحة معلومات / منتج رقمي عملي يمكن متابعته عبر الأجزاء المنشورة.",
       skillsShown: Object.freeze([
         "تنظيم فكرة منتج رقمي وتحويلها إلى تنفيذ مرتّب.",
@@ -71,10 +71,9 @@ window.RWPST_TRAINING = Object.freeze({
           titleAr: "الجزء الثالث",
           titleEn: "Part 3",
           durationMin: null,
-          description: "بناء منتج رقمي خطوة بخطوة باستخدام ChatGPT لإنشاء Dashboard تفاعلية باستخدام Excel — Part 3. بانتظار اكتمال معالجة Google Drive وصلاحية التشغيل قبل التفعيل.",
-          status: "upcoming",
-          provider: "drive",
-          embedId: "1N55euMK3V1lCCyISRe2vtFWNYm0INu0g"
+          description: "بناء Dashboard تفاعلية باستخدام ChatGPT وExcel — الجزء الثالث.",
+          status: "live",
+          embedId: "ONv92SVOh2w"
         }),
         Object.freeze({
           id: "a-p4",
