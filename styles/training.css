@@ -313,48 +313,73 @@
   margin-top: 14px;
 }
 
-.form-frame-wrap {
-  margin-top: 14px;
-  width: 100%;
-  max-width: 100%;
-  min-height: 720px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: #fff;
-}
-
-.form-frame-wrap iframe {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-height: 720px;
-  height: 720px;
-  border: 0;
-  background: #fff;
-}
-
-.register-confirm {
-  margin-top: 16px;
+.training-form {
   display: grid;
-  gap: 12px;
+  gap: 14px;
+  margin-top: 16px;
+  max-width: 34rem;
 }
 
-.register-confirm .hero-actions {
-  margin-top: 0;
+.training-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
-.register-confirm .btn {
+.training-form input[type="text"],
+.training-form input[type="tel"],
+.training-form select {
   width: 100%;
-  max-width: 28rem;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(7, 21, 37, 0.75);
+  color: var(--text);
+  font: inherit;
 }
 
-@media (max-width: 719px) {
-  .form-frame-wrap,
-  .form-frame-wrap iframe {
-    min-height: 820px;
-    height: 820px;
-  }
+.training-form .consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+.training-form .consent-row input {
+  margin-top: 4px;
+  flex: 0 0 auto;
+}
+
+.form-status {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.form-status.is-error {
+  border: 1px solid rgba(240, 138, 42, 0.45);
+  background: rgba(240, 138, 42, 0.12);
+  color: #ffd7b0;
+}
+
+.form-status.is-ok {
+  border: 1px solid rgba(126, 176, 255, 0.35);
+  background: rgba(47, 111, 208, 0.12);
+  color: var(--muted);
+}
+
+.training-form .hero-actions {
+  margin-top: 4px;
+}
+
+.training-form .btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .training-footer-note {

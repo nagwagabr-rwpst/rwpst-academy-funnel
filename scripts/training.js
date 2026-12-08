@@ -1,7 +1,10 @@
 (function () {
   var data = window.RWPST_TRAINING || {};
-  var STORAGE_KEY = "rwpst_training_access_v1";
+  /* Local cache only (v3 = localStorage). Never treat as authorization without verify. */
+  var GRANT_STORAGE_KEY = "rwpst_training_grant_v3";
+  var GRANT_STORAGE_LEGACY_KEYS = ["rwpst_training_grant_v2"];
   var UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
+  var GRANT_KIND = "normal";
 
   function qs(sel, root) {
     return (root || document).querySelector(sel);
@@ -29,31 +32,9 @@
       .replace(/"/g, "&quot;");
   }
 
-  function readStorage() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        return { v: 1, markets: {} };
-      }
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") {
-        return { v: 1, markets: {} };
-      }
-      if (!parsed.markets || typeof parsed.markets !== "object") {
-        parsed.markets = {};
-      }
-      return parsed;
-    } catch (err) {
-      return { v: 1, markets: {} };
-    }
-  }
-
-  function writeStorage(store) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    } catch (err) {
-      /* Ignore quota / private mode failures; unlock UI still works for the session. */
-    }
+  function gatewayUrl() {
+    var gw = data.gateway || {};
+    return String(gw.webAppUrl || "").trim();
   }
 
   function captureAttribution() {
@@ -87,26 +68,147 @@
     return captureAttribution();
   }
 
-  function isUnlocked(market, track) {
-    var store = readStorage();
-    var marketBag = store.markets[market] || {};
-    return !!(marketBag.tracks && marketBag.tracks[track] && marketBag.tracks[track].unlocked);
+  /* Temporary grant cache only. Never treated as authorization by itself. */
+  function emptyGrantStore() {
+    return { v: 3, tracks: {} };
   }
 
-  function unlockTrack(market, track, meta) {
-    var store = readStorage();
-    if (!store.markets[market]) {
-      store.markets[market] = { tracks: {} };
+  function normalizeGrantStore(parsed) {
+    if (!parsed || typeof parsed !== "object") {
+      return emptyGrantStore();
     }
-    if (!store.markets[market].tracks) {
-      store.markets[market].tracks = {};
+    if (!parsed.tracks || typeof parsed.tracks !== "object") {
+      parsed.tracks = {};
     }
-    store.markets[market].tracks[track] = {
-      unlocked: true,
-      unlocked_at: new Date().toISOString(),
-      meta: meta || {}
+    parsed.v = 3;
+    return parsed;
+  }
+
+  function readGrantStore() {
+    try {
+      var raw = localStorage.getItem(GRANT_STORAGE_KEY);
+      if (raw) {
+        return normalizeGrantStore(JSON.parse(raw));
+      }
+      /* One-time migrate from older sessionStorage cache if present. */
+      for (var i = 0; i < GRANT_STORAGE_LEGACY_KEYS.length; i++) {
+        var legacyKey = GRANT_STORAGE_LEGACY_KEYS[i];
+        var legacyRaw = sessionStorage.getItem(legacyKey) || localStorage.getItem(legacyKey);
+        if (!legacyRaw) {
+          continue;
+        }
+        var migrated = normalizeGrantStore(JSON.parse(legacyRaw));
+        writeGrantStore(migrated);
+        try {
+          sessionStorage.removeItem(legacyKey);
+          localStorage.removeItem(legacyKey);
+        } catch (cleanupErr) {
+          /* ignore */
+        }
+        return migrated;
+      }
+      return emptyGrantStore();
+    } catch (err) {
+      return emptyGrantStore();
+    }
+  }
+
+  function writeGrantStore(store) {
+    try {
+      var payload = normalizeGrantStore(store || emptyGrantStore());
+      localStorage.setItem(GRANT_STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  function saveGrantForTrack(trackId, payload) {
+    if (!trackId || !payload || !payload.grantToken) {
+      return;
+    }
+    var store = readGrantStore();
+    store.tracks[trackId] = {
+      grantToken: String(payload.grantToken),
+      grantKind: String(payload.grantKind || GRANT_KIND),
+      grantId: payload.grantId || null,
+      expiresAt: payload.expiresAt || null,
+      savedAt: new Date().toISOString()
     };
-    writeStorage(store);
+    writeGrantStore(store);
+  }
+
+  function clearGrantForTrack(trackId) {
+    var store = readGrantStore();
+    if (store.tracks && store.tracks[trackId]) {
+      delete store.tracks[trackId];
+      writeGrantStore(store);
+    }
+  }
+
+  function cachedGrantForTrack(trackId) {
+    var store = readGrantStore();
+    return (store.tracks && store.tracks[trackId]) || null;
+  }
+
+  function gatewayPost(body) {
+    var url = gatewayUrl();
+    if (!url) {
+      return Promise.resolve({
+        ok: false,
+        error: "gateway_not_configured",
+        message: "رابط بوابة التسجيل غير مضبوط بعد."
+      });
+    }
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body),
+      redirect: "follow",
+      credentials: "omit"
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var json = null;
+        try {
+          json = JSON.parse(text);
+        } catch (err) {
+          json = null;
+        }
+        if (!json) {
+          return {
+            ok: false,
+            error: "bad_gateway_response",
+            message: "تعذر قراءة رد بوابة التسجيل.",
+            httpStatus: res.status
+          };
+        }
+        json.httpStatus = res.status;
+        return json;
+      });
+    }).catch(function (err) {
+      return {
+        ok: false,
+        error: "network_error",
+        message: "تعذر الاتصال ببوابة التسجيل. تحققي من الشبكة ثم أعيدي المحاولة.",
+        detail: String(err && err.message ? err.message : err)
+      };
+    });
+  }
+
+  function verifyGrant(trackId, cached) {
+    if (!trackId || !cached || !cached.grantToken) {
+      return Promise.resolve({ ok: false, allowed: false, error: "missing_grant" });
+    }
+    return gatewayPost({
+      action: "verify",
+      grantToken: cached.grantToken,
+      track: trackId,
+      grantKind: cached.grantKind || GRANT_KIND
+    }).then(function (result) {
+      if (!(result && result.ok && result.allowed)) {
+        clearGrantForTrack(trackId);
+      }
+      return result;
+    });
   }
 
   function youtubeEmbedUrl(videoId, options) {
@@ -173,7 +275,7 @@
 
   function partStatusLabel(part) {
     if (part.status === "live" && partHasMedia(part)) {
-      return "متاح بعد التسجيل";
+      return "متاح بعد التحقق";
     }
     return "قريبًا";
   }
@@ -202,7 +304,7 @@
         "<li class=\"" + (isLive ? "is-live" : "is-upcoming") + "\">" +
         "<strong>" + escapeHtml(part.titleAr) + "</strong>" +
         " <span class=\"en\" lang=\"en\" dir=\"ltr\">(" + escapeHtml(part.titleEn) + ")</span>" +
-        "<span class=\"part-state\">" + (isLive ? "منشور · يظهر بعد التسجيل" : "Coming Soon · بلا مشغّل") + "</span>";
+        "<span class=\"part-state\">" + (isLive ? "منشور · يظهر بعد التحقق" : "Coming Soon · بلا مشغّل") + "</span>";
       if (part.description) {
         html += "<p>" + escapeHtml(part.description) + "</p>";
       }
@@ -261,8 +363,7 @@
       lead.textContent = track.summary || "";
     }
     if (outcomes) {
-      var items = track.outcomes || [];
-      outcomes.innerHTML = items.map(function (item) {
+      outcomes.innerHTML = (track.outcomes || []).map(function (item) {
         return "<li>" + escapeHtml(item) + "</li>";
       }).join("");
     }
@@ -272,15 +373,15 @@
     var lockedNote = qs("[data-locked-note]");
     if (lockedNote) {
       lockedNote.textContent =
-        "بعد المعاينة ستحتاجين إلى إكمال التسجيل لفتح الأجزاء المنشورة (" +
+        "بعد المعاينة القصيرة، سجّلي عبر بوابة التحقق. لن تُنشأ مشغّلات الفيديو الكامل (" +
         liveCount +
-        ") بالكامل. هذه بوابة تنظيمية وليست حماية أمنية لمحتوى YouTube، وليست تحققًا تقنيًا من إرسال النموذج.";
+        " أجزاء منشورة) قبل نجاح Verify مع الخادم.";
     }
 
     var fullIntro = qs("[data-full-intro]");
     if (fullIntro) {
       fullIntro.textContent =
-        "الأجزاء المنشورة تظهر أدناه بعد تأكيدك المحلي على هذا الجهاز. الأجزاء غير المنشورة تبقى Coming Soon بلا مشغّل.";
+        "الأجزاء المنشورة تظهر أدناه فقط بعد نجاح التسجيل والتحقق من بوابة التسجيل لهذا المسار.";
     }
 
     if (track.titleAr) {
@@ -294,6 +395,13 @@
     }
     el.classList.toggle("is-hidden", !!hidden);
     el.hidden = !!hidden;
+  }
+
+  function clearFullPlayers() {
+    var mount = qs("[data-full-players]");
+    if (mount) {
+      mount.innerHTML = "";
+    }
   }
 
   function renderSkillList(items) {
@@ -362,7 +470,7 @@
         "<div class=\"compare-grid\">" +
         "<article class=\"compare-card\">" +
         "<h3>التدريب المجاني</h3>" +
-        "<p>عروض عملية ومشاريع حقيقية مختارة تُظهر كيف يُستخدم الذكاء الاصطناعي في الإبداع والعمل.</p>" +
+        "<p>عروض عملية ومشاريع حقيقية مختارة. مشاهدة الأجزاء الكاملة تتطلب تسجيلًا ناجحًا وتحققًا من بوابة التسجيل.</p>" +
         "</article>" +
         "<article class=\"compare-card is-clear\">" +
         "<h3>الكورس المدفوع</h3>" +
@@ -397,13 +505,14 @@
       ? partEmbedUrl(first)
       : partEmbedUrl(first, { start: 0, end: seconds });
     var meta = isDrive
-      ? ("معاينة من Google Drive — " + escapeHtml(first.titleEn || first.titleAr) +
-        (first.durationMin ? " · المدة الكاملة حوالي " + first.durationMin + " دقيقة" : ""))
-      : ("أول " + seconds + " ثانية تقريبًا من " + escapeHtml(first.titleEn || first.titleAr) +
-        (first.durationMin ? " · المدة الكاملة حوالي " + first.durationMin + " دقيقة" : ""));
+      ? ("معاينة من Google Drive — " + escapeHtml(first.titleEn || first.titleAr))
+      : ("أول " + seconds + " ثانية تقريبًا من " + escapeHtml(first.titleEn || first.titleAr));
+    if (first.durationMin) {
+      meta += " · المدة الكاملة حوالي " + first.durationMin + " دقيقة";
+    }
     var note = isDrive
-      ? "المعاينة عبر Google Drive وليست حماية أمنية. يمكن فتح الملف مباشرة من Drive إن توفرت صلاحية المشاركة."
-      : "المعاينة تنظيمية عبر معامل end في YouTube وليست حماية أمنية. يمكن تجاوزها بفتح الفيديو على YouTube مباشرة.";
+      ? "المعاينة عبر Google Drive ليست حماية أمنية للمحتوى الكامل."
+      : "المعاينة التنظيمية عبر معامل end في YouTube ليست حماية أمنية. المحتوى الكامل يظهر فقط بعد Verify.";
     previewRoot.innerHTML =
       "<div class=\"player-card\">" +
       "<h3>" + escapeHtml(first.titleAr) + " — معاينة مجانية</h3>" +
@@ -465,74 +574,216 @@
     mount.innerHTML = html;
   }
 
-  function softConfirmUnlock(trackId) {
-    if (!trackId) {
-      return;
-    }
-    var market = data.market || "sa";
-    unlockTrack(market, trackId, {
-      source: "google_form_soft_confirm",
-      attribution: readAttribution(),
-      note: "User confirmed registration in the page. Google Forms submit was not technically verified."
-    });
-    applyTrackUnlockState(trackId);
-    var full = qs("[data-full-root]");
-    if (full && full.scrollIntoView) {
-      full.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+  function errorMessageFor(code, fallback) {
+    var map = {
+      invalid_name: "يرجى إدخال الاسم الكامل بشكل صحيح.",
+      invalid_track: "يرجى اختيار مسار تدريب صالح.",
+      consent_required: "الموافقة مطلوبة للمتابعة.",
+      invalid_whatsapp: "أدخلي رقم WhatsApp دوليًا صالحًا مع رمز الدولة، مثل +9665xxxxxxxx أو +2010xxxxxxx.",
+      save_failed: "تعذر حفظ التسجيل. لم يُصدر أي تصريح.",
+      sheet_not_configured: "بوابة التسجيل غير مكتملة الإعداد على الخادم.",
+      gateway_not_configured: "رابط بوابة التسجيل غير مضبوط في الموقع بعد.",
+      network_error: "تعذر الاتصال ببوابة التسجيل.",
+      busy: "الخادم مشغول مؤقتًا. أعيدي المحاولة بعد لحظات.",
+      invalid_token: "التصريح غير صالح.",
+      token_expired: "انتهت صلاحية التصريح. سجّلي مجددًا.",
+      track_mismatch: "هذا التصريح لا يفتح هذا المسار.",
+      grant_kind_mismatch: "نوع التصريح غير متطابق.",
+      grant_kind_required: "طلب التحقق ناقص.",
+      grant_not_found: "لم يُعثر على التصريح.",
+      grant_revoked: "تم إبطال التصريح.",
+      track_required: "المسار مطلوب للتحقق."
+    };
+    return map[code] || fallback || "حدث خطأ أثناء التسجيل أو التحقق.";
   }
 
-  function renderRegister(trackId, registerRoot) {
-    if (!registerRoot) {
+  function setFormStatus(registerRoot, message, isError) {
+    var status = qs("[data-register-status]", registerRoot);
+    if (!status) {
       return;
     }
-    var formCfg = data.googleForm || {};
-    var embedUrl = String(formCfg.embedUrl || "").trim();
-
-    if (!embedUrl) {
-      registerRoot.innerHTML =
-        "<h2>سجّل لاستكمال التدريب</h2>" +
-        "<p class=\"config-missing\" role=\"status\">رابط نموذج Google Forms غير مضبوط في كتالوج التدريب.</p>";
-      return;
-    }
-
-    registerRoot.innerHTML =
-      "<h2>سجّل لاستكمال التدريب</h2>" +
-      "<p class=\"section-intro\">املأ النموذج أدناه، ثم أكّد من الزر لمتابعة الأجزاء المنشورة على هذا الجهاز.</p>" +
-      "<p class=\"gate-note\"><strong>مهم للسوق السعودي:</strong> أدخل رقم WhatsApp مع رمز الدولة <span class=\"en\" lang=\"en\" dir=\"ltr\">+966</span> قبل الرقم (مثال: <span class=\"en\" lang=\"en\" dir=\"ltr\">+9665xxxxxxxx</span>).</p>" +
-      "<div class=\"form-frame-wrap\">" +
-      "<iframe src=\"" + embedUrl.replace(/\"/g, "&quot;") + "\" title=\"نموذج تسجيل التدريب\" loading=\"lazy\" referrerpolicy=\"no-referrer-when-downgrade\"></iframe>" +
-      "</div>" +
-      "<div class=\"register-confirm\">" +
-      "<p class=\"access-note\">بعد إرسال النموذج في الإطار أعلاه، اضغط الزر التالي. هذا تأكيد منك على هذا الجهاز، وليس تحققًا تقنيًا تلقائيًا من استلام Google Forms.</p>" +
-      "<div class=\"hero-actions\">" +
-      "<button type=\"button\" class=\"btn btn-primary\" data-soft-unlock>تم التسجيل — متابعة التدريب</button>" +
-      "</div>" +
-      "<p class=\"training-footer-note\">بيانات الحملة (UTM) تُحفظ في هذا المتصفح مع فتح المسار. وجهة النموذج وGoogle Sheets تبقى كما هي في Google.</p>" +
-      "</div>";
-
-    var unlockBtn = qs("[data-soft-unlock]", registerRoot);
-    if (unlockBtn) {
-      unlockBtn.addEventListener("click", function () {
-        softConfirmUnlock(trackId);
-      });
-    }
+    status.hidden = !message;
+    status.textContent = message || "";
+    status.classList.toggle("is-error", !!isError);
+    status.classList.toggle("is-ok", !isError && !!message);
   }
 
-  function applyTrackUnlockState(trackId) {
-    var market = data.market || "sa";
-    var unlocked = isUnlocked(market, trackId);
+  function trackHref(trackId) {
+    if (trackId === "track-a") {
+      return "../track-a/";
+    }
+    if (trackId === "track-b") {
+      return "../track-b/";
+    }
+    return "../";
+  }
+
+  function applyAccessState(unlocked) {
     var preview = qs("[data-preview-root]");
     var register = qs("[data-register-root]");
     var full = qs("[data-full-root]");
     var lockedNote = qs("[data-locked-note]");
     var unlockedNote = qs("[data-unlocked-note]");
-
     setHidden(preview, unlocked);
     setHidden(register, unlocked);
     setHidden(full, !unlocked);
     setHidden(lockedNote, unlocked);
     setHidden(unlockedNote, !unlocked);
+    if (!unlocked) {
+      clearFullPlayers();
+    }
+  }
+
+  function unlockWithVerifiedGrant(track, verifyResult) {
+    var full = qs("[data-full-root]");
+    applyAccessState(true);
+    renderFullPlayers(track, full);
+    if (full && full.scrollIntoView) {
+      full.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    return verifyResult;
+  }
+
+  function renderRegister(pageTrackId, registerRoot) {
+    if (!registerRoot) {
+      return;
+    }
+
+    var configured = !!gatewayUrl();
+    var tracks = orderedTracks();
+    var optionsHtml = tracks.map(function (track) {
+      var selected = track.id === pageTrackId ? " selected" : "";
+      return (
+        "<option value=\"" + escapeHtml(track.id) + "\"" + selected + ">" +
+        escapeHtml(track.titleAr) + " — " + escapeHtml(track.titleEn) +
+        "</option>"
+      );
+    }).join("");
+
+    registerRoot.innerHTML =
+      "<h2>سجّلي لاستكمال التدريب</h2>" +
+      "<p class=\"section-intro\">بعد نجاح التسجيل والتحقق تظهر مشغّلات الأجزاء المنشورة للمسار المختار فقط.</p>" +
+      (configured
+        ? ""
+        : "<p class=\"config-missing\" role=\"status\">بوابة التسجيل غير مربوطة بعد (webAppUrl فارغ). لن يُفتح المحتوى الكامل حتى يتم الضبط.</p>") +
+      "<form class=\"training-form\" data-register-form novalidate>" +
+      "<label>الاسم الكامل" +
+      "<input name=\"fullName\" type=\"text\" autocomplete=\"name\" maxlength=\"120\" required>" +
+      "</label>" +
+      "<label>رقم WhatsApp" +
+      "<input name=\"whatsapp\" type=\"tel\" inputmode=\"tel\" autocomplete=\"tel\" placeholder=\"+9665xxxxxxxx\" required>" +
+      "</label>" +
+      "<label>المسار التدريبي" +
+      "<select name=\"track\" required>" + optionsHtml + "</select>" +
+      "</label>" +
+      "<label class=\"consent-row\">" +
+      "<input name=\"consent\" type=\"checkbox\" value=\"true\" required>" +
+      "<span>أوافق على استلام رسائل التدريب والعروض ذات الصلة عبر WhatsApp.</span>" +
+      "</label>" +
+      "<p class=\"gate-note\">أدخلي رقم WhatsApp بصيغة دولية مع رمز الدولة (مثل <span class=\"en\" lang=\"en\" dir=\"ltr\">+966…</span> أو <span class=\"en\" lang=\"en\" dir=\"ltr\">+20…</span>). الجمهور المستهدف للتسويق يبقى السعودية، وتصريح المسار أ لا يفتح المسار ب.</p>" +
+      "<div class=\"hero-actions\">" +
+      "<button type=\"submit\" class=\"btn btn-primary\" data-register-submit" + (configured ? "" : " disabled") + ">تسجيل والتحقق</button>" +
+      "</div>" +
+      "<p class=\"form-status\" data-register-status hidden role=\"status\"></p>" +
+      "</form>";
+
+    var form = qs("[data-register-form]", registerRoot);
+    if (!form) {
+      return;
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!configured) {
+        setFormStatus(registerRoot, errorMessageFor("gateway_not_configured"), true);
+        return;
+      }
+
+      var fullName = String(form.fullName.value || "").trim();
+      var whatsapp = String(form.whatsapp.value || "").trim();
+      var track = String(form.track.value || "").trim();
+      var consent = !!(form.consent && form.consent.checked);
+      var submitBtn = qs("[data-register-submit]", registerRoot);
+      var attr = readAttribution();
+
+      if (!fullName || !whatsapp || !track || !consent) {
+        setFormStatus(registerRoot, "أكملي الاسم وWhatsApp والمسار والموافقة.", true);
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+      }
+      setFormStatus(registerRoot, "جاري التسجيل والتحقق…", false);
+
+      var registerBody = {
+        action: "register",
+        fullName: fullName,
+        whatsapp: whatsapp,
+        track: track,
+        consent: true,
+        utm_source: attr.utm_source || null,
+        utm_medium: attr.utm_medium || null,
+        utm_campaign: attr.utm_campaign || null,
+        utm_content: attr.utm_content || null,
+        utm_term: attr.utm_term || null,
+        fbclid: attr.fbclid || null,
+        gclid: attr.gclid || null,
+        landing_url: attr.landing_url || window.location.href
+      };
+
+      gatewayPost(registerBody).then(function (reg) {
+        if (!(reg && reg.ok && reg.grantToken)) {
+          setFormStatus(
+            registerRoot,
+            errorMessageFor(reg && reg.error, reg && reg.message),
+            true
+          );
+          if (submitBtn) {
+            submitBtn.disabled = false;
+          }
+          return;
+        }
+
+        saveGrantForTrack(track, {
+          grantToken: reg.grantToken,
+          grantKind: reg.grantKind || GRANT_KIND,
+          grantId: reg.grantId,
+          expiresAt: reg.expiresAt
+        });
+
+        if (track !== pageTrackId) {
+          setFormStatus(registerRoot, "تم التسجيل. جارٍ فتح المسار المختار…", false);
+          window.location.href = trackHref(track);
+          return;
+        }
+
+        return verifyGrant(pageTrackId, {
+          grantToken: reg.grantToken,
+          grantKind: reg.grantKind || GRANT_KIND
+        }).then(function (verified) {
+          if (!(verified && verified.ok && verified.allowed)) {
+            setFormStatus(
+              registerRoot,
+              errorMessageFor(verified && verified.error, "فشل التحقق بعد التسجيل."),
+              true
+            );
+            if (submitBtn) {
+              submitBtn.disabled = false;
+            }
+            return;
+          }
+          var trackObj = data.tracks && data.tracks[pageTrackId];
+          setFormStatus(registerRoot, "تم التحقق بنجاح. يتم فتح التدريب…", false);
+          unlockWithVerifiedGrant(trackObj, verified);
+        });
+      }).catch(function () {
+        setFormStatus(registerRoot, errorMessageFor("network_error"), true);
+        if (submitBtn) {
+          submitBtn.disabled = false;
+        }
+      });
+    });
   }
 
   function initNav() {
@@ -571,8 +822,28 @@
     renderPartsOverview(track, qs("[data-parts-overview]"));
     renderPreview(track, qs("[data-preview-root]"));
     renderRegister(trackId, qs("[data-register-root]"));
-    renderFullPlayers(track, qs("[data-full-root]"));
-    applyTrackUnlockState(trackId);
+    clearFullPlayers();
+    applyAccessState(false);
+
+    var cached = cachedGrantForTrack(trackId);
+    if (!cached || !cached.grantToken) {
+      return;
+    }
+
+    var statusHost = qs("[data-register-root]");
+    setFormStatus(statusHost, "جاري التحقق من التصريح المحفوظ…", false);
+    verifyGrant(trackId, cached).then(function (verified) {
+      if (verified && verified.ok && verified.allowed) {
+        unlockWithVerifiedGrant(track, verified);
+      } else {
+        setFormStatus(
+          statusHost,
+          errorMessageFor(verified && verified.error, "انتهت صلاحية التصريح أو رُفض. سجّلي مجددًا."),
+          true
+        );
+        applyAccessState(false);
+      }
+    });
   }
 
   captureAttribution();

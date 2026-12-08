@@ -1,6 +1,6 @@
-/* Shared free-training catalog and SA registration embed.
-   Do not put secrets, IBAN, or private API keys here.
-   Registration uses Google Forms; Sheets destination is managed in Google. */
+/* Shared free-training catalog and SA registration gateway config.
+   Do not put secrets, HMAC keys, Sheet IDs, or private credentials here.
+   gateway.webAppUrl is the public Apps Script /exec URL only (set after deploy). */
 window.RWPST_TRAINING = Object.freeze({
   market: "sa",
   previewSeconds: 180,
@@ -11,8 +11,9 @@ window.RWPST_TRAINING = Object.freeze({
   productName: "AI Skills for Work, Creation & Income Opportunities",
   courseIdentityEn: "AI Skills for Work, Creation & Income Opportunities",
   courseIdentityAr: "مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل",
-  googleForm: Object.freeze({
-    embedUrl: "https://docs.google.com/forms/d/e/1FAIpQLScVMP39sfuRq6W9BHhF544HW62Qe9CDywKqTx9NLNVJKAOYfw/viewform?embedded=true"
+  gateway: Object.freeze({
+    /* Public Apps Script Web App /exec URL (no secrets). */
+    webAppUrl: "https://script.google.com/macros/s/AKfycbxzBhCuIQjJKsNoLxGUHH73TOmCOyHoDaeGAei3rvtXcvF3QRy2-N_DfxRtyBjVCruCGw/exec"
   }),
   channelNote: Object.freeze({
     titleAr: "مكتبة التدريب العملي المجانية",
