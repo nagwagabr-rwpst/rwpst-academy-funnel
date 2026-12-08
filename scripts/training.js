@@ -211,6 +211,23 @@
     });
   }
 
+  /**
+   * Unlock only after a production register that persisted to Sheets.
+   * Rejects Spike-style ok+token replies (no registrationSaved/saveStatus).
+   */
+  function isPersistedRegistration(reg) {
+    return !!(
+      reg &&
+      reg.ok === true &&
+      reg.grantToken &&
+      reg.grantId &&
+      reg.registrationSaved === true &&
+      reg.saveStatus === "complete" &&
+      reg.status === "active" &&
+      reg.spike !== true
+    );
+  }
+
   function youtubeEmbedUrl(videoId, options) {
     options = options || {};
     if (!videoId) {
@@ -612,6 +629,8 @@
       consent_required: "الموافقة مطلوبة للمتابعة.",
       invalid_whatsapp: "أدخلي رقم WhatsApp دوليًا صالحًا مع رمز الدولة، مثل +9665xxxxxxxx أو +2010xxxxxxx.",
       save_failed: "تعذر حفظ التسجيل. لم يُصدر أي تصريح.",
+      registration_not_persisted:
+        "لم يُحفظ التسجيل في السجل. لم يُفتح المحتوى. يحتاج الخادم إلى نشر بوابة الإنتاج.",
       sheet_not_configured: "بوابة التسجيل غير مكتملة الإعداد على الخادم.",
       gateway_not_configured: "رابط بوابة التسجيل غير مضبوط في الموقع بعد.",
       network_error: "تعذر الاتصال ببوابة التسجيل.",
@@ -764,10 +783,13 @@
       };
 
       gatewayPost(registerBody).then(function (reg) {
-        if (!(reg && reg.ok && reg.grantToken)) {
+        if (!isPersistedRegistration(reg)) {
           setFormStatus(
             registerRoot,
-            errorMessageFor(reg && reg.error, reg && reg.message),
+            errorMessageFor(
+              (reg && reg.error) || "registration_not_persisted",
+              reg && reg.message
+            ),
             true
           );
           if (submitBtn) {
@@ -793,7 +815,8 @@
           grantToken: reg.grantToken,
           grantKind: reg.grantKind || GRANT_KIND
         }).then(function (verified) {
-          if (!(verified && verified.ok && verified.allowed)) {
+          if (!(verified && verified.ok && verified.allowed === true)) {
+            clearGrantForTrack(pageTrackId);
             setFormStatus(
               registerRoot,
               errorMessageFor(verified && verified.error, "فشل التحقق بعد التسجيل."),
@@ -802,6 +825,7 @@
             if (submitBtn) {
               submitBtn.disabled = false;
             }
+            applyAccessState(false);
             return;
           }
           var trackObj = data.tracks && data.tracks[pageTrackId];
