@@ -39,6 +39,14 @@ window.RWPST_TRAINING = Object.freeze({
       concepts: "تنظيم العمل، توجيه الذكاء الاصطناعي داخل مهمة إنتاجية، ومراجعة النتائج قبل الانتقال للخطوة التالية.",
       beyondCopying: "الهدف أن تفهمي لماذا تُتَّخذ كل خطوة، وكيف تُعيدين تطبيق المنطق على مشروعك الخاص — لا أن تنسخي الواجهة حرفيًا.",
       primaryPath: false,
+      /* Static pre-register showcase (no YouTube until verify). Path is relative to track pages. */
+      staticPreview: Object.freeze({
+        imageSrc: "../../../assets/images/dashboard-track-a.png",
+        imageAlt: "لقطة من لوحة الميزانية — مشروع ميزانيتي ببساطة",
+        titleAr: "مشروع عملي: إنشاء منتج رقمي",
+        bodyAr: "يشرح هذا التدريب بناء Dashboard تفاعلية باستخدام ChatGPT وExcel خطوة بخطوة.",
+        partsNoteAr: "يتكوّن المسار من أربعة أجزاء: ثلاثة منشورة الآن، والجزء الرابع قادم."
+      }),
       outcomes: Object.freeze([
         "تتعرّفين على مسار إنشاء منتج رقمي بشكل مرتّب.",
         "تشاهدين تطبيقًا عمليًا عبر الأجزاء المنشورة.",

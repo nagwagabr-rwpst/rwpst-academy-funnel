@@ -372,10 +372,17 @@
 
     var lockedNote = qs("[data-locked-note]");
     if (lockedNote) {
-      lockedNote.textContent =
-        "بعد المعاينة القصيرة، سجّلي عبر بوابة التحقق. لن تُنشأ مشغّلات الفيديو الكامل (" +
-        liveCount +
-        " أجزاء منشورة) قبل نجاح Verify مع الخادم.";
+      if (track.staticPreview) {
+        lockedNote.textContent =
+          "شاهدي نظرة على المشروع أدناه، ثم سجّلي عبر بوابة التحقق. لن تُنشأ مشغّلات الفيديو (" +
+          liveCount +
+          " أجزاء منشورة) قبل نجاح Verify مع الخادم.";
+      } else {
+        lockedNote.textContent =
+          "بعد المعاينة القصيرة، سجّلي عبر بوابة التحقق. لن تُنشأ مشغّلات الفيديو الكامل (" +
+          liveCount +
+          " أجزاء منشورة) قبل نجاح Verify مع الخادم.";
+      }
     }
 
     var fullIntro = qs("[data-full-intro]");
@@ -489,8 +496,32 @@
     }
   }
 
+  function renderStaticProjectPreview(track, previewRoot) {
+    var preview = track && track.staticPreview;
+    if (!previewRoot || !preview || !preview.imageSrc) {
+      return false;
+    }
+    previewRoot.innerHTML =
+      "<article class=\"project-showcase\" data-static-preview=\"true\">" +
+      "<div class=\"project-showcase-media\">" +
+      "<img src=\"" + escapeHtml(preview.imageSrc) + "\" alt=\"" + escapeHtml(preview.imageAlt || track.titleAr || "") + "\" width=\"1897\" height=\"716\" loading=\"eager\" decoding=\"async\">" +
+      "</div>" +
+      "<div class=\"project-showcase-copy\">" +
+      "<h2>" + escapeHtml(preview.titleAr || track.titleAr || "") + "</h2>" +
+      "<p>" + escapeHtml(preview.bodyAr || "") + "</p>" +
+      "<p class=\"project-showcase-note\">" + escapeHtml(preview.partsNoteAr || "") + "</p>" +
+      "<p class=\"training-footer-note\">لا يوجد مشغّل فيديو قبل التسجيل. الأجزاء المنشورة تُفتح فقط بعد نجاح Verify مع الخادم.</p>" +
+      "</div>" +
+      "</article>";
+    return true;
+  }
+
   function renderPreview(track, previewRoot) {
     if (!previewRoot) {
+      return;
+    }
+    /* Track A (and any track with staticPreview): no YouTube/Drive iframe before verify. */
+    if (renderStaticProjectPreview(track, previewRoot)) {
       return;
     }
     var parts = liveParts(track);
