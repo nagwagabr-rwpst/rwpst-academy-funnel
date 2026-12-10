@@ -29,5 +29,5 @@ window.RWPST_FUNNEL = Object.freeze({
     library: "مرحباً، أريد معرفة المزيد عن Context Library المرفقة مع كورس Prompting Like a Pro.",
     inquiry: "مرحباً، لدي استفسار بخصوص كورس Prompting Like a Pro."
   },
-  metaPixelId: ""
+   metaPixelId: "1449816490649245"
 });
