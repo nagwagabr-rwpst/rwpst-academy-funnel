@@ -30,5 +30,5 @@ window.RWPST_FUNNEL = Object.freeze({
     library: "مرحبًا، أرغب في معرفة المزيد عن Library المرفقة مع كورس مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل (AI Skills for Work, Creation & Income Opportunities) بسعر الإطلاق 99 ريال سعودي.",
     inquiry: "مرحبًا، لدي استفسار من صفحة السعودية بخصوص كورس مهارات الذكاء الاصطناعي للعمل والإبداع وصناعة فرص الدخل (AI Skills for Work, Creation & Income Opportunities)."
   },
-  metaPixelId: ""
+  metaPixelId: "1449816490649245"
 });

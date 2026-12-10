@@ -3,6 +3,8 @@
   /* Local cache only (v3 = localStorage). Never treat as authorization without verify. */
   var GRANT_STORAGE_KEY = "rwpst_training_grant_v3";
   var GRANT_STORAGE_LEGACY_KEYS = ["rwpst_training_grant_v2"];
+  var LEAD_SENT_STORAGE_KEY = "rwpst_training_lead_sent_v1";
+  var PENDING_LEAD_STORAGE_KEY = "rwpst_training_pending_lead_v1";
   var UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
   var GRANT_KIND = "normal";
 
@@ -226,6 +228,167 @@
       reg.status === "active" &&
       reg.spike !== true
     );
+  }
+
+  function funnelConfig() {
+    return window.RWPST_FUNNEL || {};
+  }
+
+  function pixelId() {
+    var id = String(funnelConfig().metaPixelId || "").trim();
+    return /^\d{5,20}$/.test(id) ? id : "";
+  }
+
+  function loadTrainingPixel() {
+    var id = pixelId();
+    if (!id) {
+      return;
+    }
+    if (!window.fbq) {
+      !function (f, b, e, v, n, t, s) {
+        if (f.fbq) return;
+        n = f.fbq = function () {
+          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+        };
+        if (!f._fbq) f._fbq = n;
+        n.push = n;
+        n.loaded = true;
+        n.version = "2.0";
+        n.queue = [];
+        t = b.createElement(e);
+        t.async = true;
+        t.src = v;
+        s = b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t, s);
+      }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+      window.fbq("init", id);
+    }
+    if (!window.__rwpstTrainingPageViewSent) {
+      window.__rwpstTrainingPageViewSent = true;
+      window.fbq("track", "PageView");
+    }
+  }
+
+  function trackPixel(eventName, params) {
+    if (!pixelId() || typeof window.fbq !== "function") {
+      return;
+    }
+    window.fbq("track", eventName, params || {});
+  }
+
+  function readLeadSentStore() {
+    try {
+      var raw = localStorage.getItem(LEAD_SENT_STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (!parsed || typeof parsed !== "object") {
+        return { grantIds: {} };
+      }
+      if (!parsed.grantIds || typeof parsed.grantIds !== "object") {
+        parsed.grantIds = {};
+      }
+      return parsed;
+    } catch (err) {
+      return { grantIds: {} };
+    }
+  }
+
+  function wasLeadSentForGrant(grantId) {
+    var id = String(grantId || "");
+    if (!id) {
+      return false;
+    }
+    return !!readLeadSentStore().grantIds[id];
+  }
+
+  function markLeadSentForGrant(grantId) {
+    var id = String(grantId || "");
+    if (!id) {
+      return;
+    }
+    var store = readLeadSentStore();
+    store.grantIds[id] = true;
+    try {
+      localStorage.setItem(LEAD_SENT_STORAGE_KEY, JSON.stringify(store));
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  function setPendingRegistrationLead(grantId, track) {
+    var id = String(grantId || "");
+    var trackName = String(track || "");
+    if (!id || !trackName) {
+      return;
+    }
+    try {
+      sessionStorage.setItem(
+        PENDING_LEAD_STORAGE_KEY,
+        JSON.stringify({ grantId: id, track: trackName, at: new Date().toISOString() })
+      );
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  function consumePendingRegistrationLead(grantId, track) {
+    var id = String(grantId || "");
+    var trackName = String(track || "");
+    try {
+      var raw = sessionStorage.getItem(PENDING_LEAD_STORAGE_KEY);
+      if (!raw) {
+        return false;
+      }
+      var pending = JSON.parse(raw);
+      sessionStorage.removeItem(PENDING_LEAD_STORAGE_KEY);
+      return !!(
+        pending &&
+        String(pending.grantId || "") === id &&
+        String(pending.track || "") === trackName
+      );
+    } catch (err) {
+      try {
+        sessionStorage.removeItem(PENDING_LEAD_STORAGE_KEY);
+      } catch (cleanupErr) {
+        /* ignore */
+      }
+      return false;
+    }
+  }
+
+  /**
+   * Lead only after persisted register + successful verify, once per grantId.
+   * Skips reused grants, refresh unlocks, and failed save/verify. No PII.
+   */
+  function shouldReportRegistrationLead(reg, verified) {
+    if (!isPersistedRegistration(reg)) {
+      return false;
+    }
+    if (!(verified && verified.ok === true && verified.allowed === true)) {
+      return false;
+    }
+    if (reg.reused === true) {
+      return false;
+    }
+    var grantId = String(reg.grantId || verified.grantId || "");
+    if (!grantId || wasLeadSentForGrant(grantId)) {
+      return false;
+    }
+    return true;
+  }
+
+  function reportRegistrationLead(reg, verified) {
+    if (!shouldReportRegistrationLead(reg, verified)) {
+      return false;
+    }
+    var trackName = String(
+      (verified && verified.track) || reg.track || trackIdFromPage() || ""
+    );
+    trackPixel("Lead", {
+      content_name: trackName,
+      content_category: "free_training_registration"
+    });
+    markLeadSentForGrant(String(reg.grantId || verified.grantId || ""));
+    return true;
   }
 
   function youtubeEmbedUrl(videoId, options) {
@@ -806,6 +969,9 @@
         });
 
         if (track !== pageTrackId) {
+          if (reg.reused !== true && !wasLeadSentForGrant(reg.grantId)) {
+            setPendingRegistrationLead(reg.grantId, track);
+          }
           setFormStatus(registerRoot, "تم التسجيل. جارٍ فتح المسار المختار…", false);
           window.location.href = trackHref(track);
           return;
@@ -828,6 +994,7 @@
             applyAccessState(false);
             return;
           }
+          reportRegistrationLead(reg, verified);
           var trackObj = data.tracks && data.tracks[pageTrackId];
           setFormStatus(registerRoot, "تم التحقق بنجاح. يتم فتح التدريب…", false);
           unlockWithVerifiedGrant(trackObj, verified);
@@ -889,6 +1056,28 @@
     setFormStatus(statusHost, "جاري التحقق من التصريح المحفوظ…", false);
     verifyGrant(trackId, cached).then(function (verified) {
       if (verified && verified.ok && verified.allowed) {
+        var grantId = String((verified && verified.grantId) || cached.grantId || "");
+        /* Lead only when this unlock continues a just-persisted register (pending).
+           Plain refresh / reused grant unlock must not fire Lead. */
+        if (
+          grantId &&
+          consumePendingRegistrationLead(grantId, trackId) &&
+          !wasLeadSentForGrant(grantId)
+        ) {
+          reportRegistrationLead(
+            {
+              ok: true,
+              grantToken: cached.grantToken,
+              grantId: grantId,
+              registrationSaved: true,
+              saveStatus: "complete",
+              status: "active",
+              reused: false,
+              track: trackId
+            },
+            verified
+          );
+        }
         unlockWithVerifiedGrant(track, verified);
       } else {
         setFormStatus(
@@ -902,6 +1091,7 @@
   }
 
   captureAttribution();
+  loadTrainingPixel();
   initNav();
 
   var kind = pageKind();
